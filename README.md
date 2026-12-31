@@ -9,6 +9,7 @@ This project provides an interactive web interface using jQuery and Bootstrap to
 ### Dynamic Content Rendering
 - **Category Filtering**: Browse content by MCU phases, collections, and special categories
 - **TV/Film Toggle**: Easily filter between TV series and films
+- **Premiere Status**: Filter premiered (including today), dated upcoming, or TBA titles and episodes before grouping; unknown dates are not treated as released
 - **Live Search**: Real-time search by title, actor, or keywords
 - **Responsive Grouping**: Automatically groups episodes/specials by series (via `extratitle` or title parsing)
 - **Infinite Scroll**: Batch-loads content for performance optimization
