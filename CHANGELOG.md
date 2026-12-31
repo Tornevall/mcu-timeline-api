@@ -2,7 +2,15 @@
 
 All notable changes to the Marvel MCU Timeline API project are documented here.
 
-## [Unreleased] - 2026-03-27
+## [Unreleased] - 2026-12-31
+
+### Added
+- Added a premiere status filter for individual titles and episodes: all, premiered, dated upcoming and TBA. Filters combine with the existing TV/film, category and search selection.
+
+### Fixed
+- Display missing or invalid premiere dates as TBA and preserve the calendar date regardless of browser time zone.
+
+### Previous additions (2026-03-27)
 
 ### Added
 - Added **"🌐 More info & live API"** and **"🐙 GitHub / Support"** header buttons to the public `index.html` page, matching the equivalent links added to the MCU admin editor view. Both open in a new tab.

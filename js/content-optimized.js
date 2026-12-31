@@ -52,6 +52,11 @@ const MCUClient = {
             self.applyFilters();
         });
 
+        // Premiere status
+        $('#premiereStatus').on('change', function() {
+            self.applyFilters();
+        });
+
         // Window scroll
         $(window).on('scroll', function() {
             self.handleScroll();
@@ -123,10 +128,31 @@ const MCUClient = {
         this.applyFilters();
     },
 
+    // Validate calendar dates without UTC/local-time shifts or date rollover.
+    premiereDate(value) {
+        if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith('0000-')) {
+            return null;
+        }
+        const parsed = new Date(value + 'T00:00:00Z');
+        return Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== value ? null : value;
+    },
+
+    formatPremiere(value) {
+        const date = this.premiereDate(value);
+        return date ? new Date(date + 'T00:00:00Z').toLocaleDateString(undefined, { timeZone: 'UTC' }) : 'TBA';
+    },
+
     applyFilters() {
         const query = $('#searchInput').val().toLowerCase().trim();
         const includeTv = $('#includeTv').is(':checked');
         const includeFilm = $('#includeFilm').is(':checked');
+        const premiereStatus = $('#premiereStatus').val();
+        const now = new Date();
+        const today = [
+            String(now.getFullYear()).padStart(4, '0'),
+            String(now.getMonth() + 1).padStart(2, '0'),
+            String(now.getDate()).padStart(2, '0')
+        ].join('-');
 
         // ALWAYS START FROM allData - don't use previously filtered data
         let filtered = this.allData.filter(item => {
@@ -146,6 +172,17 @@ const MCUClient = {
         // Filter by category
         if (this.currentCategory !== 'all') {
             filtered = filtered.filter(item => item.category === this.currentCategory);
+        }
+
+        // Filter individual titles and episodes before grouping or pagination.
+        if (premiereStatus && premiereStatus !== 'all') {
+            filtered = filtered.filter(item => {
+                const date = this.premiereDate(item.premiere);
+                if (premiereStatus === 'tba') return date === null;
+                if (premiereStatus === 'premiered') return date !== null && date <= today;
+                if (premiereStatus === 'upcoming') return date !== null && date > today;
+                return true;
+            });
         }
 
         // Apply search query
@@ -365,7 +402,7 @@ const MCUClient = {
                 })
                 .map((item, idx) => {
                     const itemId = `${groupId}-item-${idx}`;
-                    const premiere = item.premiere && item.premiere !== '0000-00-00' ? new Date(item.premiere).toLocaleDateString() : 'TBA';
+                    const premiere = this.formatPremiere(item.premiere);
                     const itemImdbLink = item.imdbepisode ? `<a href="https://www.imdb.com/title/${item.imdbepisode}/" target="_blank" style="color: #d9534f; text-decoration: underline; font-weight: 600;">${item.imdbepisode}</a>` :
                                         (item.imdb ? `<a href="https://www.imdb.com/title/${item.imdb}/" target="_blank" style="color: #d9534f; text-decoration: underline; font-weight: 600;">${item.imdb}</a>` : '<span style="color: #999;">N/A</span>');
                     const digitalDate = item.digital && item.digital !== '0000-00-00' ? new Date(item.digital).toLocaleDateString() : 'N/A';
@@ -392,7 +429,7 @@ const MCUClient = {
             itemsHtml = seriesGroup.items
                 .map((item, idx) => {
                     const itemId = `${groupId}-item-${idx}`;
-                    const premiere = item.premiere && item.premiere !== '0000-00-00' ? new Date(item.premiere).toLocaleDateString() : 'TBA';
+                    const premiere = this.formatPremiere(item.premiere);
                     const itemImdbLink = item.imdb ? `<a href="https://www.imdb.com/title/${item.imdb}/" target="_blank" style="color: #d9534f; text-decoration: underline; font-weight: 600;">${item.imdb}</a>` : '<span style="color: #999;">N/A</span>';
 
                     return `
@@ -441,7 +478,7 @@ const MCUClient = {
         const tvValue = parseInt(item.tv, 10);
         const isTV = tvValue === 1;
         const type = isTV ? '📺 TV Series' : '🎬 Film';
-        const premiere = item.premiere !== '0000-00-00' ? new Date(item.premiere).toLocaleDateString() : 'TBA';
+        const premiere = this.formatPremiere(item.premiere);
 
         return `
             <div class="mcu-card">
